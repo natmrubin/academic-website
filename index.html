@@ -134,6 +134,7 @@
   }
   .ticker-window { flex: 1; overflow: hidden; white-space: nowrap; }
   .ticker-track {
+    position: relative;
     display: inline-block;
     padding: 4px 0;
     color: #33ff33;
@@ -291,5 +292,46 @@
   <div style="background: #000080; color: #c0c0c0; font-family: 'Courier New', monospace; font-size: 11px; text-align: center; padding: 10px;">© 2026 Nat Rubin &nbsp;·&nbsp; Last updated: November 25, 2026</div>
 
 </div>
+<script>
+/* News ticker: slide each item to the left edge, hold it there so it can be read, then move on. */
+(function () {
+  var ticker = document.querySelector('.ticker');
+  var track = document.querySelector('.ticker-track');
+  if (!ticker || !track) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var SPEED = 60;    /* pixels per second while moving */
+  var HOLD = 3500;   /* milliseconds each item stays still */
+
+  var dup = track.querySelector('[aria-hidden]');
+  var items = [].filter.call(track.children, function (el) { return el !== dup; });
+  track.style.animation = 'none';
+
+  var x = 0, idx = 0, last = null, hovering = false;
+  var holdUntil = performance.now() + HOLD;
+  ticker.addEventListener('mouseenter', function () { hovering = true; });
+  ticker.addEventListener('mouseleave', function () { hovering = false; });
+
+  function frame(t) {
+    if (last === null) last = t;
+    var dt = (t - last) / 1000;
+    last = t;
+    if (!hovering && t >= holdUntil) {
+      var period = dup.offsetLeft;
+      var next = idx + 1 < items.length ? items[idx + 1].offsetLeft : period;
+      x += SPEED * dt;
+      if (x >= next) {
+        x = next;
+        idx += 1;
+        if (idx >= items.length) { idx = 0; x = 0; }
+        holdUntil = t + HOLD;
+      }
+      track.style.transform = 'translateX(' + (-x) + 'px)';
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
